@@ -420,7 +420,7 @@ html, body { overflow-anchor: none; }
 
   <div class="creator">
     <strong>製作者：『ロード・ディクズ』</strong><br>
-    DIKZZ DOCUMENTS PRO v1.7 • UPDATE BRANKAS &amp; POSTER
+    DIKZZ DOCUMENTS PRO v1.9 • UPDATE BRANKAS &amp; POSTER
   </div>
 </aside>
 
@@ -450,7 +450,7 @@ html, body { overflow-anchor: none; }
     <strong>DIKZZ DOCUMENTS PRO</strong><br>
     製作者：『ロード・ディクズ』<br>
     Dokumenmu tersusun, pekerjaanmu lebih teratur.
-    <details style="margin-top:10px;font-size:11px"><summary style="cursor:pointer;font-weight:700">Versi 1.7 — Apa yang baru</summary><div style="text-align:left;max-width:420px;margin:8px auto 0;line-height:1.7">• Brankas Pribadi: tampilan baru yang lebih modern.<br>• Reset sandi di dalam brankas: ganti sandi, kode pemulihan, dan reset total.<br>• Poster: tombol Bagikan diperbaiki (dengan cadangan salin gambar/unduh).<br>• Poster Aturan Jasa: poster dobel dihapus dan judul poster dirapikan.</div></details>
+    <details style="margin-top:10px;font-size:11px"><summary style="cursor:pointer;font-weight:700">Versi 1.9 — Apa yang baru</summary><div style="text-align:left;max-width:420px;margin:8px auto 0;line-height:1.7">• Brankas Pribadi: tampilan baru yang lebih modern.<br>• Reset sandi di dalam brankas: ganti sandi, kode pemulihan, dan reset total.<br>• Poster: tombol Bagikan diperbaiki (dengan cadangan salin gambar/unduh).<br>• Poster Aturan Jasa: poster dobel dihapus dan judul poster dirapikan.</div></details>
   </footer>
 </main>
 </div>
@@ -1728,6 +1728,7 @@ async function renderPage(page = currentPage) {
       document.head.appendChild(style);
     }
     const downloadPoster = async (i) => {
+      if (nativeIsApp()) { try { const f=posterFile(i); await nativeSaveBlob(f,f.name); } catch(e){ console.error(e); } return; }
       const p=posters[i]; const a=document.createElement("a"); a.href=p.src; a.download=(p.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||`poster-${i+1}`)+".png"; document.body.appendChild(a); a.click(); a.remove();
       if (typeof showToast === "function") showToast("Poster mulai diunduh. Periksa folder Download.");
     };
@@ -1757,6 +1758,10 @@ async function renderPage(page = currentPage) {
     const sharePoster = async (i) => {
       const p=posters[i]; let file=null;
       try { file=posterFile(i); } catch(err) { console.error(err); }
+      if (nativeIsApp() && file) {
+        try { await nativeShareFile(file, p.title); return; }
+        catch(err) { if (/cancel/i.test(String((err&&err.message)||err))) return; console.warn("share native gagal", err); }
+      }
       if (file && navigator.share) {
         try {
           if (!navigator.canShare || navigator.canShare({files:[file]})) {
@@ -2485,7 +2490,13 @@ function toggleTheme() {
   try { localStorage.setItem("dikzz-theme", light ? "light" : "dark"); } catch (_) {}
 }
 
+// ===== Jembatan aplikasi Android (Capacitor): simpan & bagikan file asli =====
+function nativeIsApp(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());}catch(_){return false;}}
+function nativeBlobToBase64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});}
+async function nativeSaveBlob(blob,name){try{const data=await nativeBlobToBase64(blob);await Capacitor.Plugins.Filesystem.writeFile({path:'DIKZZ/'+name,data,directory:'DOCUMENTS',recursive:true});showToast('Tersimpan di Dokumen/DIKZZ/'+name);}catch(e){console.warn('simpan ke Dokumen gagal, buka menu bagikan',e);try{await nativeShareFile(new File([blob],name,{type:blob.type||'application/octet-stream'}),name);}catch(e2){console.error(e2);showToast('Gagal menyimpan file.');}}}
+async function nativeShareFile(file,title){const data=await nativeBlobToBase64(file);const w=await Capacitor.Plugins.Filesystem.writeFile({path:'share/'+file.name,data,directory:'CACHE',recursive:true});await Capacitor.Plugins.Share.share({title,dialogTitle:title,files:[w.uri]});}
 function downloadBlob(blob, filename) {
+  if (nativeIsApp()) { nativeSaveBlob(blob, filename); return; }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
