@@ -1808,6 +1808,7 @@ async function renderPage(page = currentPage) {
           <button class="template-pick" data-template="promotion"><span>📣</span><strong>Promosi Jasa</strong><small>Teks singkat untuk status atau postingan.</small></button>
           <button class="template-pick" data-template="shortAgreement"><span>🧾</span><strong>Kesepakatan Singkat</strong><small>Isi kesepakatan ringkas untuk formulir dokumen.</small></button>
           <button class="template-pick" data-template="extraNotes"><span>📌</span><strong>Catatan Tambahan</strong><small>Aturan singkat untuk pelanggan dan revisi.</small></button>
+          <button class="template-pick" data-template="giveawayMoney"><span>🎁</span><strong>Giveaway Money</strong><small>Pengumuman, hadiah, syarat, periode, dan pemilihan pemenang.</small></button>
         </div>
       </section>
       <section class="panel" style="margin-top:14px">
@@ -1819,6 +1820,7 @@ async function renderPage(page = currentPage) {
           <div class="field"><label for="tplPrice">Biaya / nominal</label><input id="tplPrice" placeholder="Contoh: Rp25.000" maxlength="80"></div>
           <div class="field"><label for="tplDeadline">Tenggat / tanggal</label><input id="tplDeadline" placeholder="Contoh: 3 hari atau 27/10/2026" maxlength="100"></div>
           <div class="field"><label for="tplRevision">Jumlah revisi</label><input id="tplRevision" placeholder="Contoh: 2 kali" maxlength="80"></div>
+          <div class="field" id="tplWinnerCountWrap" hidden><label for="tplWinnerCount">Jumlah pemenang giveaway</label><input id="tplWinnerCount" type="number" min="1" max="100" value="1"></div>
           <div class="field full"><label for="tplDetails">Detail dan ketentuan khusus</label><textarea id="tplDetails" rows="3" maxlength="1200" placeholder="Contoh: format 1080p, durasi 30 detik, watermark wajib..."></textarea></div>
         </div>
         <div class="template-actions"><button class="btn btn-primary" id="tplGenerate">✨ Buat Teks</button><button class="btn btn-secondary" id="tplClear">Bersihkan Isian</button></div>
@@ -1841,7 +1843,8 @@ async function renderPage(page = currentPage) {
       revision: {title:"CATATAN REVISI PEKERJAAN",type:"Catatan Revisi"},
       promotion: {title:"PROMOSI JASA LORD DIKZZ",type:"Promosi Jasa"},
       shortAgreement: {title:"KESEPAKATAN JASA EDITING VIDEO (SINGKAT)",type:"Jasa Editing"},
-      extraNotes: {title:"CATATAN TAMBAHAN JASA EDITING VIDEO",type:"Catatan Revisi"}
+      extraNotes: {title:"CATATAN TAMBAHAN JASA EDITING VIDEO",type:"Catatan Revisi"},
+      giveawayMoney: {title:"GIVEAWAY MONEY",type:"Giveaway"}
     };
     const val = id => $(id).value.trim();
     const build = () => {
@@ -1877,12 +1880,40 @@ Detail: ${details}`,
 • Penyedia jasa berhak menolak permintaan di luar kesepakatan.
 • Jika ada kendala, komunikasikan dengan baik.
 
-Catatan khusus: ${details}`
+Catatan khusus: ${details}`,
+        giveawayMoney:`🎁 GIVEAWAY MONEY — ${creator.toUpperCase()}
+
+PENYELENGGARA: ${creator}
+NAMA KEGIATAN: ${job || "Giveaway Money"}
+TOTAL HADIAH: ${price === "[Biaya/nominal]" ? "Rp10.000" : price}
+JUMLAH PEMENANG: ${Math.max(1, Number(val("tplWinnerCount")) || 1)} orang
+PERIODE GIVEAWAY: ${deadline}
+METODE PEMILIHAN: Undian acak (Random Picker)
+
+SYARAT DAN KETENTUAN:
+1. Peserta wajib mengikuti instruksi resmi yang diumumkan penyelenggara.
+2. Setiap peserta hanya dihitung satu kali, kecuali aturan resmi menyebutkan lain.
+3. Pemenang dipilih secara acak menggunakan Random Picker.
+4. Proses pemilihan dilakukan setelah periode giveaway berakhir.
+5. Hasil pemilihan pemenang diumumkan melalui kanal resmi penyelenggara.
+6. Pemenang wajib merespons dalam batas waktu yang diumumkan.
+7. Jika pemenang tidak merespons, penyelenggara dapat melakukan undian ulang dan mengumumkannya.
+8. Peserta tidak dipungut biaya pendaftaran.
+9. Peserta tidak boleh memberikan kata sandi, PIN, atau kode OTP kepada siapa pun.
+10. Hasil undian dicatat sebagai dokumentasi penyelenggara.
+
+CATATAN TAMBAHAN:
+${details}
+
+PENGUMUMAN:
+Giveaway ini diselenggarakan oleh ${creator}. Periksa kembali periode, nominal hadiah, dan syarat sebelum dipublikasikan.
+
+Dibuat menggunakan DIKZZ DOCUMENTS PRO.`
       };
       return bodies[selectedTemplate];
     };
     const generate=()=>{$("tplOutput").value=build();showToast("Teks template berhasil dibuat.");};
-    view.querySelectorAll("[data-template]").forEach(btn=>btn.addEventListener("click",()=>{selectedTemplate=btn.dataset.template;view.querySelectorAll("[data-template]").forEach(b=>b.classList.toggle("active",b===btn));$("tplJob").value=({editing:"Editing video",design:"Desain poster atau logo",payment:"Pembayaran jasa",order:"Pesanan pelanggan",handover:"Serah terima hasil pekerjaan",cooperation:"Kerja sama jasa",revision:"Revisi pekerjaan",promotion:"Editing video",shortAgreement:"Editing video",extraNotes:"Catatan tambahan jasa"})[selectedTemplate];if($("tplOutput").value)generate();}));
+    view.querySelectorAll("[data-template]").forEach(btn=>btn.addEventListener("click",()=>{selectedTemplate=btn.dataset.template;view.querySelectorAll("[data-template]").forEach(b=>b.classList.toggle("active",b===btn));$("tplJob").value=({editing:"Editing video",design:"Desain poster atau logo",payment:"Pembayaran jasa",order:"Pesanan pelanggan",handover:"Serah terima hasil pekerjaan",cooperation:"Kerja sama jasa",revision:"Revisi pekerjaan",promotion:"Editing video",shortAgreement:"Editing video",extraNotes:"Catatan tambahan jasa",giveawayMoney:"Giveaway Money"})[selectedTemplate];$("tplWinnerCountWrap").hidden=selectedTemplate!=="giveawayMoney";if(selectedTemplate==="giveawayMoney"&&!val("tplPrice"))$("tplPrice").value="Rp10.000";if($("tplOutput").value)generate();}));
     $("tplGenerate").addEventListener("click",generate);
     $("tplClear").addEventListener("click",()=>{["tplClient","tplPrice","tplDeadline","tplRevision","tplDetails","tplOutput"].forEach(id=>$(id).value="");showToast("Isian pelanggan dibersihkan.");});
     $("tplCopy").addEventListener("click",async()=>{const out=$("tplOutput").value;if(!out.trim())return showToast("Buat teks terlebih dahulu.");try{await navigator.clipboard.writeText(out);showToast("Teks berhasil disalin.");}catch(_){$("tplOutput").focus();$("tplOutput").select();showToast("Pilih teks lalu salin secara manual.");}});
@@ -2326,23 +2357,42 @@ async function shareDoc(id) {
     "Dibuat menggunakan DIKZZ DOCUMENTS PRO."
   ].join("\n");
 
-  try {
-    if (navigator.share) {
-      await navigator.share({title: doc.title, text});
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      showToast("Ringkasan disalin. Kamu bisa menempelkannya untuk dibagikan.");
-    } else {
-      const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
-      downloadBlob(blob, (doc.number || "dokumen") + ".txt");
-      showToast("Ringkasan dokumen diunduh sebagai TXT.");
-    }
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      console.error(error);
-      showToast("Tidak bisa membuka fitur berbagi pada browser ini.");
+  if (nativeIsApp()) {
+    try {
+      await Capacitor.Plugins.Share.share({
+        title: doc.title || "Ringkasan dokumen",
+        text,
+        dialogTitle: "Bagikan dokumen"
+      });
+      return;
+    } catch (error) {
+      console.warn("Native text share gagal; mencoba opsi browser.", error);
     }
   }
+
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({title: doc.title || "Ringkasan dokumen", text});
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("Web Share gagal; mencoba salin/unduh.", error);
+    }
+  }
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      showToast("Ringkasan dokumen disalin. Tempelkan ke WhatsApp atau aplikasi lain.");
+      return;
+    }
+  } catch (error) {
+    console.warn("Clipboard gagal; mengunduh TXT.", error);
+  }
+
+  downloadBlob(new Blob([text], {type:"text/plain;charset=utf-8"}),
+    safeFileName((doc.number || "dokumen") + "-ringkasan") + ".txt");
+  showToast("Ringkasan diunduh sebagai TXT. Kamu bisa membagikannya dari folder Download.");
 }
 
 $("view").addEventListener("click", async event => {
@@ -2683,21 +2733,25 @@ function showPNGResult(blob,filename,title){
  modal.onclick=e=>{if(e.target===modal)close()};
  modal.querySelector("#pngDownloadNow").onclick=()=>{downloadBlob(blob,filename);showToast("Permintaan download dikirim. Periksa notifikasi unduhan atau folder Download.")};
  modal.querySelector("#pngShareNow").onclick=async()=>{try{
-  // Prioritas: jembatan native Free HTML to APK agar file PNG masuk ke lembar berbagi Android.
-  if(window.FreeApp&&typeof window.FreeApp.shareFile==="function"){
-   const dataUrl=await blobToDataURL(blob);
-   const opened=window.FreeApp.shareFile(filename,"image/png",dataUrl);
-   if(opened){showToast("Pilih aplikasi tujuan untuk membagikan gambar.");return;}
-  }
-  // Cadangan untuk browser yang mendukung Web Share API.
   const file=new File([blob],filename,{type:"image/png"});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:title,text:title});
-   showToast("Pilih aplikasi tujuan untuk membagikan gambar.");
-  }else{
-   showToast("Berbagi langsung tidak tersedia. Gunakan Download PNG sebagai alternatif.");
+
+  if(nativeIsApp()){
+   try{await nativeShareFile(file,title||filename);showToast("Pilih aplikasi tujuan untuk membagikan gambar.");return;}
+   catch(nativeError){console.warn("Native PNG share gagal; mencoba Web Share.",nativeError);}
   }
- }catch(e){if(e.name!=="AbortError"){console.error(e);showToast("Gagal membuka menu berbagi. Coba Download PNG.")}}};
+
+  if(typeof navigator.share==="function"){
+   const canShareFiles=typeof navigator.canShare!=="function"||navigator.canShare({files:[file]});
+   if(canShareFiles){
+    await navigator.share({files:[file],title:title||filename,text:title||filename});
+    showToast("Pilih aplikasi tujuan untuk membagikan gambar.");
+    return;
+   }
+  }
+
+  downloadBlob(blob,filename);
+  showToast("Berbagi file langsung tidak didukung di perangkat ini. PNG diunduh; bagikan dari Galeri/Download.");
+ }catch(e){if(e.name!=="AbortError"){console.error(e);try{downloadBlob(blob,filename);showToast("Menu berbagi gagal dibuka. PNG diunduh sebagai alternatif.");}catch(_){showToast("Gagal membagikan dan mengunduh PNG.");}}}};
 }
 
 function safeFileName(name){return (name||"bukti-gambar").replace(/[^a-z0-9-_]/gi,"-").slice(0,80)||"bukti-gambar";}
