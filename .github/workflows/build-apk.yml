@@ -27,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Siapkan Java
         uses: actions/setup-java@v4
@@ -38,19 +37,19 @@ jobs:
       - name: Install dependensi
         run: npm install
 
-      - name: Validasi dan siapkan aplikasi
+      - name: Siapkan aplikasi dan nama APK
         run: node prepare.mjs
 
       - name: Buat proyek Android
         run: npx cap add android
 
-      - name: Buat ikon dan splash screen
+      - name: Buat aset Android
         run: npx capacitor-assets generate --android
 
-      - name: Terapkan versi aplikasi
+      - name: Terapkan pengaturan Android
         run: node patch-android.mjs
 
-      - name: Sinkronkan aplikasi ke Android
+      - name: Sinkronkan proyek Android
         run: npx cap sync android
 
       - name: Build APK debug
@@ -59,15 +58,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Periksa dan beri nama APK
+      - name: Periksa dan salin APK
         shell: bash
         run: |
-          test -f android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "android/app/build/outputs/apk/debug/app-debug.apk"
           test -n "$APK_NAME"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
-          echo "APK berhasil dibuat: $APK_NAME"
+          cp "android/app/build/outputs/apk/debug/app-debug.apk" "$APK_NAME"
 
-      - name: Simpan APK sebagai artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DIKZZ-DOCUMENTS-PRO-APK
@@ -75,7 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Buat GitHub Release saat build dari tag
+      - name: Lampirkan APK ke GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
